@@ -35,7 +35,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request, HttpServletRequest httpRequest) {
         String userAgent = httpRequest.getHeader("User-Agent");
         String ipAddress = httpRequest.getRemoteAddr();
-        return ResponseEntity.ok(authService.refresh(request.getRefreshToken(), userAgent, ipAddress));
+        return ResponseEntity.ok(authService.refresh(request.refreshToken(), userAgent, ipAddress));
     }
 
     @PostMapping("/logout")
@@ -45,7 +45,7 @@ public class AuthController {
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         String username = principal != null ? principal.getUsername() : "anonymous";
-        String token = request != null ? request.getRefreshToken() : null;
+        String token = request != null ? request.refreshToken() : null;
         authService.logout(token, username);
         return ResponseEntity.ok().build();
     }

@@ -55,14 +55,14 @@ public class AccountAdminService {
 
     @Transactional
     public ResetPasswordResponse createAccount(CreateAdminUserRequest request, String currentAdmin) {
-        String username = request.getUsername().trim();
+        String username = request.username().trim();
         if (accountRepository.existsByUsername(username)) {
             throw new DuplicateResourceException("Пользователь с логином '" + username + "' уже существует");
         }
 
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            if (accountRepository.existsByEmail(request.getEmail().trim())) {
-                throw new DuplicateResourceException("Email '" + request.getEmail().trim() + "' уже используется");
+        if (request.email() != null && !request.email().isBlank()) {
+            if (accountRepository.existsByEmail(request.email().trim())) {
+                throw new DuplicateResourceException("Email '" + request.email().trim() + "' уже используется");
             }
         }
 
@@ -70,9 +70,9 @@ public class AccountAdminService {
         Account account = new Account(
                 username,
                 passwordEncoder.encode(tempPassword),
-                request.getFullName().trim(),
-                request.getEmail() != null ? request.getEmail().trim() : null,
-                request.getRole()
+                request.fullName().trim(),
+                request.email() != null ? request.email().trim() : null,
+                request.role()
         );
         account.setActive(true);
         account.setMustChangePassword(true); // Требуем смены пароля при первом входе
@@ -80,7 +80,7 @@ public class AccountAdminService {
         accountRepository.save(account);
 
         auditService.log(currentAdmin, "ADMIN_CREATE_USER", "ACCOUNT", account.getId().toString(),
-                "Создана учётная запись: " + username + " (роль: " + request.getRole() + ")");
+                "Создана учётная запись: " + username + " (роль: " + request.role() + ")");
 
         return new ResetPasswordResponse(
                 username,
@@ -94,29 +94,29 @@ public class AccountAdminService {
         Account account = accountRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Учётная запись не найдена: " + id));
 
-        String newUsername = request.getUsername().trim();
+        String newUsername = request.username().trim();
         if (!account.getUsername().equalsIgnoreCase(newUsername) && accountRepository.existsByUsername(newUsername)) {
             throw new DuplicateResourceException("Логин '" + newUsername + "' уже занят");
         }
 
-        if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            if (accountRepository.existsByEmailAndIdNot(request.getEmail().trim(), id)) {
-                throw new DuplicateResourceException("Email '" + request.getEmail().trim() + "' уже занят другим пользователем");
+        if (request.email() != null && !request.email().isBlank()) {
+            if (accountRepository.existsByEmailAndIdNot(request.email().trim(), id)) {
+                throw new DuplicateResourceException("Email '" + request.email().trim() + "' уже занят другим пользователем");
             }
         }
 
         // Защита от случайного отключения или понижения роли самого себя
         if (account.getUsername().equalsIgnoreCase(currentAdmin)) {
-            if (!request.isActive()) {
+            if (!request.active()) {
                 throw new BadRequestException("Администратор не может деактивировать собственную учётную запись");
             }
         }
 
         account.setUsername(newUsername);
-        account.setFullName(request.getFullName().trim());
-        account.setEmail(request.getEmail() != null ? request.getEmail().trim() : null);
-        account.setRole(request.getRole());
-        account.setActive(request.isActive());
+        account.setFullName(request.fullName().trim());
+        account.setEmail(request.email() != null ? request.email().trim() : null);
+        account.setRole(request.role());
+        account.setActive(request.active());
 
         accountRepository.save(account);
 
@@ -126,7 +126,7 @@ public class AccountAdminService {
         }
 
         auditService.log(currentAdmin, "ADMIN_UPDATE_USER", "ACCOUNT", account.getId().toString(),
-                "Обновлена учётная запись: " + newUsername + " (роль: " + request.getRole() + ", активен: " + request.isActive() + ")");
+                "Обновлена учётная запись: " + newUsername + " (роль: " + request.role() + ", активен: " + request.active() + ")");
 
         return toDto(account);
     }

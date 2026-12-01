@@ -108,7 +108,6 @@ public class CsvService {
     }
 
     public CsvPreviewResponse previewCsv(InputStream inputStream) {
-        CsvPreviewResponse response = new CsvPreviewResponse();
         List<Map<String, String>> previewData = new ArrayList<>();
         List<CsvPreviewResponse.RowError> errors = new ArrayList<>();
 
@@ -187,24 +186,18 @@ public class CsvService {
             throw new BadRequestException("Ошибка чтения CSV файла: " + e.getMessage());
         }
 
-        response.setTotalRows(total);
-        response.setValidRows(valid);
-        response.setInvalidRows(invalid);
-        response.setPreviewData(previewData);
-        response.setErrors(errors);
-        return response;
+        return new CsvPreviewResponse(total, valid, invalid, previewData, errors);
     }
 
     @Transactional
     public CsvApplyResponse applyImport(CsvApplyRequest request, String currentUsername) {
-        CsvApplyResponse response = new CsvApplyResponse();
         List<String> errorList = new ArrayList<>();
         int created = 0;
         int updated = 0;
         int skipped = 0;
 
-        for (int i = 0; i < request.getRows().size(); i++) {
-            Map<String, String> row = request.getRows().get(i);
+        for (int i = 0; i < request.rows().size(); i++) {
+            Map<String, String> row = request.rows().get(i);
             int rowIdx = i + 1;
 
             try {
@@ -271,7 +264,7 @@ public class CsvService {
                         : Optional.empty();
 
                 if (existingOpt.isPresent()) {
-                    if (request.getMode() == CsvApplyRequest.ImportMode.CREATE_ONLY) {
+                    if (request.mode() == CsvApplyRequest.ImportMode.CREATE_ONLY) {
                         skipped++;
                         errorList.add("Строка " + rowIdx + ": запрос " + reqNum + " уже существует (режим только создания)");
                         continue;
@@ -323,16 +316,16 @@ public class CsvService {
             }
         }
 
-        response.setTotalProcessed(request.getRows().size());
-        response.setCreatedCount(created);
-        response.setUpdatedCount(updated);
-        response.setSkippedCount(skipped);
-        response.setErrorCount(errorList.size());
-        response.setErrors(errorList);
-
         auditService.log(currentUsername, "CSV_IMPORT", "DOCUMENT_REQUEST", null,
                 "Импорт CSV: создано " + created + ", обновлено " + updated + ", пропущено " + skipped);
 
-        return response;
+        return new CsvApplyResponse(
+                request.rows().size(),
+                created,
+                updated,
+                skipped,
+                errorList.size(),
+                errorList
+        );
     }
 }

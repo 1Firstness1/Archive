@@ -62,11 +62,11 @@ class AuthenticationAndSecurityTest {
         AuthResponse response = authService.login(new LoginRequest("testuser", "secretPass"), "TestAgent", "127.0.0.1");
 
         assertThat(response).isNotNull();
-        assertThat(response.getAccessToken()).isNotBlank();
-        assertThat(response.getRefreshToken()).isNotBlank();
-        assertThat(response.getUser()).isNotNull();
-        assertThat(response.getUser().getUsername()).isEqualTo("testuser");
-        assertThat(response.getUser().getRole()).isEqualTo(Role.EDITOR);
+        assertThat(response.accessToken()).isNotBlank();
+        assertThat(response.refreshToken()).isNotBlank();
+        assertThat(response.user()).isNotNull();
+        assertThat(response.user().username()).isEqualTo("testuser");
+        assertThat(response.user().role()).isEqualTo(Role.EDITOR);
     }
 
     @Test
@@ -112,6 +112,6 @@ class AuthenticationAndSecurityTest {
 
         AuthResponse response = authService.login(new LoginRequest("newbie", "tempSecret123"), "TestAgent", "127.0.0.1");
 
-        assertThat(response.getUser().isMustChangePassword()).isTrue();
+        assertThat(response.user().mustChangePassword()).isTrue();
     }
 }

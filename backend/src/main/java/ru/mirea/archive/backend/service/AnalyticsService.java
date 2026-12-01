@@ -75,18 +75,17 @@ public class AnalyticsService {
                         Collectors.counting()
                 ));
 
-        AnalyticsSummaryDto summary = new AnalyticsSummaryDto();
-        summary.setTotalCount(total);
-        summary.setActiveCount(active);
-        summary.setArchivedCount(archived);
-        summary.setConfidentialCount(confidential);
-        summary.setNonConfidentialCount(nonConfidential);
-        summary.setAveragePageCount(avgPages);
-        summary.setByStatus(byStatus);
-        summary.setByCategory(byCategory);
-        summary.setByUser(byUser);
-        summary.setByCalculatedMetric(byCalculatedMetric);
-
-        return summary;
+        return new AnalyticsSummaryDto(
+                total,
+                active,
+                archived,
+                confidential,
+                nonConfidential,
+                avgPages,
+                byStatus,
+                byCategory,
+                byUser,
+                byCalculatedMetric
+        );
     }
 }

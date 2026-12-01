@@ -40,17 +40,17 @@ public class ArchiveUserService {
 
     @Transactional
     public ArchiveUserDto create(CreateArchiveUserRequest request, String currentUsername) {
-        String email = request.getEmail().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase();
         if (archiveUserRepository.existsByEmail(email)) {
             throw new DuplicateResourceException("Заявитель с email '" + email + "' уже существует");
         }
 
         ArchiveUser user = new ArchiveUser(
-                request.getFullName().trim(),
+                request.fullName().trim(),
                 email,
-                request.getPhone() != null ? request.getPhone().trim() : null,
-                request.getDepartment() != null ? request.getDepartment().trim() : null,
-                request.isActive()
+                request.phone() != null ? request.phone().trim() : null,
+                request.department() != null ? request.department().trim() : null,
+                request.active()
         );
         archiveUserRepository.save(user);
 
@@ -65,16 +65,16 @@ public class ArchiveUserService {
         ArchiveUser user = archiveUserRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Заявитель архива не найден: " + id));
 
-        String email = request.getEmail().trim().toLowerCase();
+        String email = request.email().trim().toLowerCase();
         if (archiveUserRepository.existsByEmailAndIdNot(email, id)) {
             throw new DuplicateResourceException("Email '" + email + "' уже занят другим заявителем");
         }
 
-        user.setFullName(request.getFullName().trim());
+        user.setFullName(request.fullName().trim());
         user.setEmail(email);
-        user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
-        user.setDepartment(request.getDepartment() != null ? request.getDepartment().trim() : null);
-        user.setActive(request.isActive());
+        user.setPhone(request.phone() != null ? request.phone().trim() : null);
+        user.setDepartment(request.department() != null ? request.department().trim() : null);
+        user.setActive(request.active());
 
         archiveUserRepository.save(user);
 

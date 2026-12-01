@@ -50,8 +50,8 @@ public class DocumentNoteService {
         DocumentNote note = new DocumentNote(
                 doc,
                 currentUsername,
-                request.getContent().trim(),
-                request.isPinned()
+                request.content().trim(),
+                request.pinned()
         );
         documentNoteRepository.save(note);
 
@@ -66,9 +66,9 @@ public class DocumentNoteService {
         DocumentNote note = documentNoteRepository.findByIdAndDocumentRequest_Uuid(noteId, requestUuid)
                 .orElseThrow(() -> new ResourceNotFoundException("Заметка не найдена: " + noteId));
 
-        note.setContent(request.getContent().trim());
-        if (request.getPinned() != null) {
-            note.setPinned(request.getPinned());
+        note.setContent(request.content().trim());
+        if (request.pinned() != null) {
+            note.setPinned(request.pinned());
         }
         documentNoteRepository.save(note);
 

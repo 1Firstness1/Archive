@@ -93,10 +93,10 @@ public class DocumentRequestService {
 
     @Transactional
     public DocumentRequestDto create(CreateDocumentRequest request, String currentUsername) {
-        ArchiveUser user = archiveUserRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Заявитель архива не найден: " + request.getUserId()));
+        ArchiveUser user = archiveUserRepository.findById(request.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Заявитель архива не найден: " + request.userId()));
 
-        String reqNumber = request.getRequestNumber();
+        String reqNumber = request.requestNumber();
         if (reqNumber == null || reqNumber.isBlank()) {
             reqNumber = generateRequestNumber();
         } else {
@@ -109,16 +109,16 @@ public class DocumentRequestService {
         DocumentRequest doc = new DocumentRequest(
                 user,
                 reqNumber,
-                request.getDocumentTitle().trim(),
-                request.getDescription() != null ? request.getDescription().trim() : null,
-                request.getCategory().trim(),
-                request.getPriority(),
-                request.getPageCount(),
-                request.isConfidential()
+                request.documentTitle().trim(),
+                request.description() != null ? request.description().trim() : null,
+                request.category().trim(),
+                request.priority(),
+                request.pageCount(),
+                request.confidential()
         );
 
-        if (request.getTags() != null) {
-            doc.setTags(request.getTags());
+        if (request.tags() != null) {
+            doc.setTags(request.tags());
         }
 
         documentRequestRepository.save(doc);
@@ -135,16 +135,16 @@ public class DocumentRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Запрос документа не найден: " + uuid));
 
         // Проверка версии для оптимистичной блокировки
-        if (!Objects.equals(doc.getVersion(), request.getVersion())) {
+        if (!Objects.equals(doc.getVersion(), request.version())) {
             throw new VersionConflictException("Конфликт версий: запись была изменена другим пользователем. " +
-                    "Текущая версия: " + doc.getVersion() + ", переданная версия: " + request.getVersion());
+                    "Текущая версия: " + doc.getVersion() + ", переданная версия: " + request.version());
         }
 
-        ArchiveUser user = archiveUserRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("Заявитель архива не найден: " + request.getUserId()));
+        ArchiveUser user = archiveUserRepository.findById(request.userId())
+                .orElseThrow(() -> new ResourceNotFoundException("Заявитель архива не найден: " + request.userId()));
 
-        if (request.getRequestNumber() != null && !request.getRequestNumber().isBlank()) {
-            String newNumber = request.getRequestNumber().trim();
+        if (request.requestNumber() != null && !request.requestNumber().isBlank()) {
+            String newNumber = request.requestNumber().trim();
             if (documentRequestRepository.existsByRequestNumberAndUuidNot(newNumber, uuid)) {
                 throw new DuplicateResourceException("Запрос с номером '" + newNumber + "' уже существует");
             }
@@ -152,17 +152,17 @@ public class DocumentRequestService {
         }
 
         doc.setUser(user);
-        doc.setDocumentTitle(request.getDocumentTitle().trim());
-        doc.setDescription(request.getDescription() != null ? request.getDescription().trim() : null);
-        doc.setCategory(request.getCategory().trim());
-        doc.setStatus(request.getStatus());
-        doc.setPriority(request.getPriority());
-        doc.setPageCount(request.getPageCount());
-        doc.setConfidential(request.isConfidential());
-        doc.setArchived(request.isArchived());
+        doc.setDocumentTitle(request.documentTitle().trim());
+        doc.setDescription(request.description() != null ? request.description().trim() : null);
+        doc.setCategory(request.category().trim());
+        doc.setStatus(request.status());
+        doc.setPriority(request.priority());
+        doc.setPageCount(request.pageCount());
+        doc.setConfidential(request.confidential());
+        doc.setArchived(request.archived());
 
-        if (request.getTags() != null) {
-            doc.setTags(request.getTags());
+        if (request.tags() != null) {
+            doc.setTags(request.tags());
         }
 
         // Пересчет вычисляемого показателя
@@ -225,29 +225,28 @@ public class DocumentRequestService {
     }
 
     public DocumentRequestDto toDto(DocumentRequest doc) {
-        DocumentRequestDto dto = new DocumentRequestDto();
-        dto.setUuid(doc.getUuid());
-        dto.setRequestNumber(doc.getRequestNumber());
-        if (doc.getUser() != null) {
-            dto.setUserId(doc.getUser().getId());
-            dto.setUserName(doc.getUser().getFullName());
-            dto.setUserDepartment(doc.getUser().getDepartment());
-        }
-        dto.setDocumentTitle(doc.getDocumentTitle());
-        dto.setDescription(doc.getDescription());
-        dto.setCategory(doc.getCategory());
-        dto.setStatus(doc.getStatus());
-        dto.setPriority(doc.getPriority());
-        dto.setPageCount(doc.getPageCount());
-        dto.setConfidential(doc.isConfidential());
-        dto.setEstimatedDays(doc.getEstimatedDays());
-        dto.setArchived(doc.isArchived());
-        dto.setVersion(doc.getVersion());
-        dto.setTags(Set.copyOf(doc.getTags()));
-        dto.setNotesCount(doc.getNotes() != null ? doc.getNotes().size() : 0);
-        dto.setCreatedAt(doc.getCreatedAt());
-        dto.setUpdatedAt(doc.getUpdatedAt());
-        return dto;
+        ArchiveUser user = doc.getUser();
+        return new DocumentRequestDto(
+                doc.getUuid(),
+                doc.getRequestNumber(),
+                user != null ? user.getId() : null,
+                user != null ? user.getFullName() : null,
+                user != null ? user.getDepartment() : null,
+                doc.getDocumentTitle(),
+                doc.getDescription(),
+                doc.getCategory(),
+                doc.getStatus(),
+                doc.getPriority(),
+                doc.getPageCount(),
+                doc.isConfidential(),
+                doc.getEstimatedDays(),
+                doc.isArchived(),
+                doc.getVersion(),
+                Set.copyOf(doc.getTags()),
+                doc.getNotes() != null ? doc.getNotes().size() : 0,
+                doc.getCreatedAt(),
+                doc.getUpdatedAt()
+        );
     }
 
     private String generateRequestNumber() {

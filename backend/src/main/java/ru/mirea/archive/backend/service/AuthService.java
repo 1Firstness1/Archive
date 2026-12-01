@@ -92,7 +92,7 @@ public class AuthService implements CommandLineRunner {
 
     @Transactional
     public AuthResponse login(LoginRequest request, String userAgent, String ipAddress) {
-        String username = request.getUsername().trim();
+        String username = request.username().trim();
         Account account = accountRepository.findByUsername(username)
                 .orElse(null);
 
@@ -111,7 +111,7 @@ public class AuthService implements CommandLineRunner {
             throw new LockedException("Учетная запись временно заблокирована из-за превышения числа неудачных попыток");
         }
 
-        if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
             loginAttemptService.loginFailed(username);
             auditService.log(username, "LOGIN_FAILED", "AUTH", account.getId().toString(), "Неверный пароль");
             throw new BadCredentialsException("Неверный логин или пароль");
@@ -202,12 +202,12 @@ public class AuthService implements CommandLineRunner {
         Account account = accountRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Пользователь не найден: " + currentUsername));
 
-        if (!passwordEncoder.matches(request.getOldPassword(), account.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.oldPassword(), account.getPasswordHash())) {
             auditService.log(currentUsername, "PASSWORD_CHANGE_FAILED", "ACCOUNT", account.getId().toString(), "Неверный старый пароль");
             throw new BadRequestException("Текущий пароль указан неверно");
         }
 
-        account.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         account.setMustChangePassword(false);
         accountRepository.save(account);
 
